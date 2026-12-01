@@ -1,5 +1,7 @@
-name: Deploy Site
+name: Deploy Redirects
 
+# 本仓库已合并到 k8s-handbook。GitHub Pages 只保留跳转页，
+# 让旧链接落到手册中的对应文章。
 on:
   push:
     branches: [main]
@@ -10,7 +12,6 @@ permissions:
   pages: write
   id-token: write
 
-# 同一时间只保留一次部署，新提交会取消排队中的旧部署
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -20,37 +21,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0   # 「更新动态」页面需要完整提交历史
 
       - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
-      - name: Refresh stats
-        run: python3 scripts/gen-stats.py
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-
-      - name: Install
-        working-directory: site
-        run: npm ci
-
-      - name: Build
-        working-directory: site
-        env:
-          STRICT_LINKS: "1"   # 文档里有失效链接时让构建失败
-        run: npm run build
+      - name: Build redirect pages
+        run: python3 redirect/build.py
 
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site/.vitepress/dist
+          path: redirect/dist
 
   deploy:
     needs: build
