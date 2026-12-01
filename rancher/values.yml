@@ -1,43 +1,26 @@
-# rancher-values.yml
-# 部署 Rancher Server，使用 Traefik IngressRoute + HTTP + NFS 存储
+# Rancher Helm values（chart: rancher-stable/rancher 2.16）
+# 场景：内网，Traefik IngressRoute 暴露 rancher.k8s.io，TLS 在 Traefik 终结或不启用。
+# 安装：helm upgrade --install rancher rancher-stable/rancher -n cattle-system --create-namespace -f values.yml
 
-# 🔁 必须设置：Rancher Server 的主机名 (必须与 IngressRoute 匹配)
+# 必须与 rancher-ingressroute.yaml 中的 Host 一致
 hostname: rancher.k8s.io
 
-# 🔐 设置初始管理员密码
-bootstrapPassword: "adminpassword" # 请务必修改为强密码！
+# 首次登录的引导密码，部署前修改；登录后 Rancher 会要求设置新密码
+bootstrapPassword: "ChangeMe-rancher"
 
-# 🚫 关键：禁用 Rancher 自己的 Ingress 和 TLS 配置
+# 不使用 chart 自带的 Ingress，改用 rancher-ingressroute.yaml
 ingress:
   enabled: false
 
-providers:
-  # ✅ 必须启用 kubernetesCRD 才能使用 IngressRoute 和 Middleware
-  kubernetesCRD:
-    enabled: true
-  # 如果您同时需要 Ingress，可以也启用它
-  kubernetesIngress:
-    enabled: true # 可选
+# TLS 由外部（Traefik）负责，Rancher 本身只提供 HTTP
+tls: external
 
-# 🔑 持久化存储：使用您的 NFS StorageClass
-persistence:
-  enabled: true
-  storageClass:
-    name: nfs-client # 使用您已创建的 nfs-client StorageClass
-  volumeSize: 2Gi # 根据需要调整大小
+# 家用集群单副本即可；Rancher 的数据存在 Kubernetes API（etcd）里，不需要 PV
+replicas: 1
 
-# 🧱 资源限制 (可根据节点资源调整)
 resources:
-  limits:
-    cpu: 500m
-    memory: 1024Mi
   requests:
     cpu: 200m
     memory: 512Mi
-
-# 🚫 禁用 Rancher 内置的 cert-manager (因为我们不使用 TLS)
-# 此设置在较新版本中可能默认关闭，但显式声明更安全
-global:
-  cattle:
-    ingress:
-      class: "" # 不设置默认 ingress class
+  limits:
+    memory: 2Gi

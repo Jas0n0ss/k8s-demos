@@ -1,104 +1,107 @@
+# Traefik
 
-#### https://doc.traefik.io/traefik/setup/kubernetes/#add-the-chart-repo-and-namespace
+本仓库的默认入口网关。两套 values：
+
+| 文件 | 场景 |
+| --- | --- |
+| `values.yaml` | 内网 HTTP：只开 CRD provider（IngressRoute），Dashboard 走 `traefik.k8s.io` + BasicAuth |
+| `tls-values.yml` | HTTPS：开启 Ingress provider，cert-manager 自动签发证书，HTTP-01 质询 |
+| `setup-traefik.sh` | 一键安装 `values.yaml` 版本并写入 hosts |
+| `apps-path.yml` | 按路径路由到 v1/v2/v3（标准 Ingress，需要 Ingress provider） |
+| `apps-weighted.yml` | 50/30/20 权重灰度（TraefikService + IngressRoute） |
+| `whoami.yml` | 最小 Ingress 测试（需要 Ingress provider） |
+| `issuer.yaml` | Let's Encrypt ClusterIssuer |
+| `pv.yml` | 可选：给 Traefik 持久化 ACME 数据的静态 PV/PVC |
+
+两份 values 均适配 Traefik chart v41 及以上（`service.spec.type`、`log`、`accessLog` 的新写法）。
+
+## 安装（HTTP，内网）
+
 ```bash
-helm repo add traefik https://traefik.github.io/charts
-helm repo update
-helm install traefik traefik/traefik --namespace kube-system 
-```
-```bash
-#### install
-helm install traefik traefik/traefik --namespace kube-system -f values.yaml
-
-#### update
-helm upgrade traefik traefik/traefik --namespace kube-system -f values.yaml
-
-#### 卸载
-helm uninstall traefik --namespace kube-system
-
-# 安装或升级 Traefik
-helm upgrade --install traefik traefik/traefik \
-  --namespace traefik-system \
-  --create-namespace \
-  -f values.yaml
-```
-
-
-#### Enable Dashboard
-```bash
-helm install traefik traefik/traefik \
-  --namespace kube-system \
-  --create-namespace \
-  -f values.yaml
-```
-```bash
-[root@master-01 ~]# kubectl get all -n traefik-system
-NAME                          READY   STATUS    RESTARTS   AGE
-pod/traefik-f74fcf887-44crq   1/1     Running   0          7m12s
-
-NAME              TYPE           CLUSTER-IP      EXTERNAL-IP     PORT(S)                      AGE
-service/traefik   LoadBalancer   10.68.246.114   192.168.2.200   80:31510/TCP,443:32241/TCP   7m12s
-
-NAME                      READY   UP-TO-DATE   AVAILABLE   AGE
-deployment.apps/traefik   1/1     1            1           7m12s
-
-NAME                                DESIRED   CURRENT   READY   AGE
-replicaset.apps/traefik-f74fcf887   1         1         1       7m12s
-[root@master-01 ~]# echo 192.168.2.200 traefik.k8s.io >> /etc/hosts
-[root@master-01 ~]# curl -I http://192.168.2.200
-HTTP/1.1 404 Not Found
-Content-Type: text/plain; charset=utf-8
-X-Content-Type-Options: nosniff
-Date: Tue, 18 Nov 2025 17:52:07 GMT
-Content-Length: 19
-
-[root@master-01 ~]# curl -I http://traefik.k8s.io
-HTTP/1.1 405 Method Not Allowed
-Date: Tue, 18 Nov 2025 17:52:15 GMT
+helm repo add traefik https://traefik.github.io/charts && helm repo update
 ```
 
----
-#### 自动 TLS 证书 → 使用 cert-manager + Let’s Encrypt（免费、自动续期、浏览器信任）
+```bash
+helm upgrade --install traefik traefik/traefik -n traefik-system --create-namespace -f values.yaml
+```
 
 ```bash
-# 添加 repo
-helm repo add jetstack https://charts.jetstack.io
-helm repo update
+kubectl -n traefik-system get pods,svc
+```
 
-# 安装 cert-manager（含 CRDs）
-helm install cert-manager jetstack/cert-manager \
-  --namespace cert-manager \
-  --create-namespace \
-  --set crds.enabled=true \
-  --version v1.16.1
+把 `EXTERNAL-IP`（MetalLB 分配，例如 `192.168.2.210`）写进 hosts 后验证：
 
+```bash
+echo "192.168.2.210 traefik.k8s.io" | sudo tee -a /etc/hosts
+```
+
+```bash
+curl -u admin -I http://traefik.k8s.io/dashboard/
+```
+
+未带账号密码时应返回 `401`，说明 BasicAuth 已生效。
+
+## 路由示例
+
+```bash
+kubectl create namespace demo
+```
+
+```bash
+kubectl apply -f apps-weighted.yml
+```
+
+```bash
+for i in $(seq 1 20); do curl -s http://192.168.2.210/; done | sort | uniq -c
+```
+
+按 50/30/20 的比例看到 v1/v2/v3。`apps-path.yml` 和 `whoami.yml` 使用标准 Ingress，需要先切换到 `tls-values.yml` 或在 `values.yaml` 中开启 `providers.kubernetesIngress`。
+
+更标准的写法见 [Gateway API](../gateway-api)。
+
+## 安装（HTTPS + cert-manager）
+
+1. 安装 cert-manager：
+
+```bash
+helm repo add jetstack https://charts.jetstack.io && helm repo update
+```
+
+```bash
+helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --set crds.enabled=true
+```
+
+```bash
 kubectl -n cert-manager get pods
 ```
 
-```yaml
-# issuer.yaml
-apiVersion: cert-manager.io/v1
-kind: ClusterIssuer
-metadata:
-  name: letsencrypt-prod
-spec:
-  acme:
-    # Let's Encrypt 生产环境 endpoint（正式证书）
-    server: https://acme-v02.api.letsencrypt.org/directory
-    email: your-email@example.com  # 🔔 替换为你的真实邮箱！
-    privateKeySecretRef:
-      name: letsencrypt-prod-key
-    solvers:
-      - http01:
-          ingress:
-            class: traefik  # 注意：Traefik v3 不再用 IngressClass，但 cert-manager 仍认这个
-```
+2. 修改 `issuer.yaml` 里的邮箱后创建 ClusterIssuer：
+
 ```bash
 kubectl apply -f issuer.yaml
 ```
 
+3. 安装 Traefik（注意命名空间为 `kube-system`，与 `tls-values.yml` 中 extraObjects 的命名空间一致）：
+
 ```bash
-helm install traefik traefik/traefik \
-  --namespace kube-system \
-  --create-namespace \
-  -f tls-values.yaml
+helm upgrade --install traefik traefik/traefik -n kube-system -f tls-values.yml
 ```
+
+```bash
+kubectl -n kube-system get certificate traefik-dashboard
+```
+
+`READY` 为 `True` 后访问 `https://traefik.k8s.io/dashboard/`。
+
+**关于域名**：Let's Encrypt 只给你能证明拥有的公网域名签发证书，HTTP-01 还要求公网能访问到 80 端口。`k8s.io` 属于 Kubernetes 项目，`traefik.k8s.io` 无法签发。内网环境请改用自己的域名 + DNS-01，或用 [rancher](../../rancher) 里的私有 CA ClusterIssuer。
+
+## 常见问题
+
+| 现象 | 原因 |
+| --- | --- |
+| Ingress 资源不生效 | `values.yaml` 关闭了 Ingress provider，只认 IngressRoute |
+| Dashboard 404 | 路径要带结尾斜杠：`/dashboard/` |
+| `helm install` 报 schema 错误 | 旧写法 `service.type`、`logs.general` 在 chart v41+ 被移除，使用本目录的 values |
+| 绑定 80/443 失败 | 容器以非 root 运行；较老的容器运行时需允许非特权端口，或改回 chart 默认的 8000/8443 并设置 `exposedPort` |
+
+官方文档：https://doc.traefik.io/traefik/setup/kubernetes/

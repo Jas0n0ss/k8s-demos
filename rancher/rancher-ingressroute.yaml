@@ -1,9 +1,9 @@
 # rancher-ingressroute.yaml
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
-metadata: # ✅ 正确写法：完整的 'metadata'
+metadata:
   name: rancher-http-route
-  namespace: cattle-system # 必须与 Rancher 部署在同一命名空间
+  namespace: cattle-system  # 必须与 Rancher 在同一命名空间
 spec:
   entryPoints:
     - web # 监听 HTTP (80端口)

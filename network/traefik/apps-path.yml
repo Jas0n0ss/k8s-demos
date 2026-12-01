@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
       - name: myapp
-        image: containous/whoami
+        image: traefik/whoami:v1.11.0
         env:
         - name: VERSION
           value: "v1"
@@ -57,7 +57,7 @@ spec:
     spec:
       containers:
       - name: myapp
-        image: containous/whoami
+        image: traefik/whoami:v1.11.0
         env:
         - name: VERSION
           value: "v2"
@@ -96,7 +96,7 @@ spec:
     spec:
       containers:
       - name: myapp
-        image: containous/whoami
+        image: traefik/whoami:v1.11.0
         env:
         - name: VERSION
           value: "v3"
@@ -116,6 +116,7 @@ spec:
     - port: 80
       targetPort: 80
 ---
+# 需要 Traefik 开启 Ingress provider（见 tls-values.yml 的 providers.kubernetesIngress）
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

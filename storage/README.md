@@ -1,18 +1,6 @@
 # Kubernetes 存储指南
 
-## 📌 内容目录
-
-- [Kubernetes 存储类型概览](https://github.com/Jas0n0ss/k8s-demos/tree/main/storage#kubernetes-存储类型概览)
-- [1. EmptyDir](https://github.com/Jas0n0ss/k8s-demos/tree/main/storage#1-emptydir)
-- [2. HostPath](https://github.com/Jas0n0ss/k8s-demos/tree/main/storage#2-hostpath)
-- [3. NFS](https://github.com/Jas0n0ss/k8s-demos/tree/main/storage#3-nfs)
-- [4. Ceph RBD / CephFS](https://github.com/Jas0n0ss/k8s-demos/tree/main/storage#4-ceph-rbd--cephfs)
-- [5. Local Persistent Volume](https://github.com/Jas0n0ss/k8s-demos/tree/main/storage#5-local-persistent-volume)
-- [6. CSI 驱动（云厂商）](https://github.com/Jas0n0ss/k8s-demos/tree/main/storage#6-csi-驱动云厂商)
-- [7. Longhorn](https://github.com/Jas0n0ss/k8s-demos/tree/main/storage#7-longhorn)
-- [8. OpenEBS](https://github.com/Jas0n0ss/k8s-demos/tree/main/storage#8-openebs)
-
-------
+本仓库的实操目录：[local-path](local-path-storage) · [NFS](nfs-provisioner) · [Longhorn](longhorn)。备份见 [Velero](../backup/velero)。
 
 ## Kubernetes 存储类型概览
 
@@ -29,7 +17,7 @@
 
 ------
 
-# 1. EmptyDir
+## 1. EmptyDir
 
 - 官方文档: https://kubernetes.io/docs/concepts/storage/volumes/#emptydir
 - YAML 示例:
@@ -51,7 +39,7 @@ spec:
       emptyDir: {}
 ```
 
-# 2. HostPath
+## 2. HostPath
 
 - 官方文档: https://kubernetes.io/docs/concepts/storage/volumes/#hostpath
 - YAML 示例:
@@ -76,15 +64,16 @@ spec:
         type: DirectoryOrCreate
 ```
 
-# 3. NFS
+## 3. NFS
 
 - 官方文档: https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner
-- 安装 StorageClass:
+- 本仓库完整步骤（含 NFS 服务端搭建）: [nfs-provisioner](nfs-provisioner)
+- 安装 StorageClass（chart 默认创建名为 `nfs-client` 的 StorageClass）:
 
 ```bash
 helm repo add nfs-subdir-external-provisioner https://kubernetes-sigs.github.io/nfs-subdir-external-provisioner/
 helm install nfs-provisioner nfs-subdir-external-provisioner/nfs-subdir-external-provisioner \
-  --set nfs.server=192.168.1.10 --set nfs.path=/export/data
+  -n kube-system --set nfs.server=192.168.2.101 --set nfs.path=/nfs
 ```
 
 - PVC 和 Pod 示例:
@@ -95,6 +84,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: nfs-pvc
 spec:
+  storageClassName: nfs-client
   accessModes:
     - ReadWriteMany
   resources:
@@ -119,17 +109,26 @@ spec:
           mountPath: /mnt
 ```
 
-# 4. Ceph RBD / CephFS
+## 4. Ceph RBD / CephFS
 
-- 官方文档: https://github.com/ceph/ceph-csi
-- 安装 CSI 插件:
+- 官方文档: https://rook.io/docs/rook/latest/ · https://github.com/ceph/ceph-csi
+- 推荐用 Rook 在集群内部署和管理 Ceph（Rook 会一并安装 ceph-csi），不要直接 apply ceph-csi 的 devel 分支清单:
 
 ```bash
-kubectl apply -f https://raw.githubusercontent.com/ceph/ceph-csi/devel/deploy/rbd/kubernetes/csi-rbdplugin.yaml
-kubectl apply -f https://raw.githubusercontent.com/ceph/ceph-csi/devel/deploy/cephfs/kubernetes/csi-cephfsplugin.yaml
+helm repo add rook-release https://charts.rook.io/release && helm repo update
 ```
 
-- StorageClass 示例:
+```bash
+helm install rook-ceph rook-release/rook-ceph -n rook-ceph --create-namespace
+```
+
+```bash
+helm install rook-ceph-cluster rook-release/rook-ceph-cluster -n rook-ceph --set operatorNamespace=rook-ceph
+```
+
+`rook-ceph-cluster` chart 默认会创建 `ceph-block`、`ceph-filesystem` 等 StorageClass。至少需要 3 个节点、每个节点一块未格式化的空闲磁盘。
+
+- StorageClass 结构示例（实际使用时由 Rook 生成，还需要 `clusterID` 和 CSI secret 等参数）:
 
 ```yaml
 apiVersion: storage.k8s.io/v1
@@ -144,9 +143,10 @@ reclaimPolicy: Delete
 allowVolumeExpansion: true
 ```
 
-# 5. Local Persistent Volume
+## 5. Local Persistent Volume
 
-- StorageClass 示例:
+- 不支持动态供给，需要手动为每块盘创建 PV，并用 `nodeAffinity` 绑定到节点。需要动态供给时用 [local-path](local-path-storage)。
+- StorageClass + PV 示例:
 
 ```yaml
 apiVersion: storage.k8s.io/v1
@@ -154,10 +154,32 @@ kind: StorageClass
 metadata:
   name: local-storage
 provisioner: kubernetes.io/no-provisioner
-volumeBindingMode: WaitForFirstConsumer
+volumeBindingMode: WaitForFirstConsumer   # 等 Pod 调度后再绑定，保证 Pod 落在有盘的节点
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: local-pv-node1
+spec:
+  capacity:
+    storage: 50Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: local-storage
+  local:
+    path: /mnt/disks/ssd1
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - node1
 ```
 
-# 6. CSI 驱动（云厂商）
+## 6. CSI 驱动（云厂商）
 
 - 官方文档:
   - AWS EBS: https://github.com/kubernetes-sigs/aws-ebs-csi-driver/tree/master/docs
@@ -170,9 +192,10 @@ volumeBindingMode: WaitForFirstConsumer
 kubectl apply -k "github.com/kubernetes-sigs/aws-ebs-csi-driver/deploy/kubernetes/overlays/stable/ecr/?ref=release-1.36"
 ```
 
-# 7. Longhorn
+## 7. Longhorn
 
 - 官方文档: https://longhorn.io/docs/
+- 本仓库完整步骤（前置依赖、UI 认证、S3 备份）: [longhorn](longhorn)
 - 安装命令:
 
 ```bash
@@ -180,13 +203,19 @@ helm repo add longhorn https://charts.longhorn.io
 helm install longhorn longhorn/longhorn --namespace longhorn-system --create-namespace
 ```
 
-# 8. OpenEBS
+## 8. OpenEBS
 
 - 官方文档: https://openebs.io/docs/
 - 安装命令:
 
 ```bash
-helm repo add openebs https://openebs.github.io/charts
-helm install openebs openebs/openebs
+helm repo add openebs https://openebs.github.io/openebs && helm repo update
+helm install openebs openebs/openebs -n openebs --create-namespace
+```
+
+旧的 `https://openebs.github.io/charts` 仓库对应 OpenEBS 3.x，已不再更新。
+
+```bash
+kubectl get storageclass
 ```
 

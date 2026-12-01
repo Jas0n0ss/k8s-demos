@@ -93,6 +93,6 @@ velero restore create apps-verify --from-backup apps-manual --namespace-mappings
 | 备份位置 | 示例中 SeaweedFS 数据也在 NFS 上，NFS 坏了备份一起丢。真正的灾备要放到集群和 NAS 之外 |
 | PV 数据 | 通过 node-agent 读取 Pod 挂载目录做文件级备份，数据库类应用建议先用应用自身工具导出 |
 | 版本匹配 | Velero 与 `velero-plugin-for-aws` 必须按兼容表搭配，升级时两个一起改 |
-| k3s | 修改 `nodeAgent.podVolumePath` 为 k3s 的 kubelet 目录 |
+| kubelet 目录 | kubeadm、k3s、RKE2 默认都是 `/var/lib/kubelet`；MicroK8s 等自定义目录的发行版需修改 `nodeAgent.podVolumePath` |
 
 官方文档：https://velero.io/docs/

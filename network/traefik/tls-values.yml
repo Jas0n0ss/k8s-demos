@@ -38,13 +38,6 @@ api:
   dashboard: true
   insecure: false  # enforce HTTPS
 
-# Disable auto-created Ingress for dashboard (we'll define our own)
-experimental:
-  kubernetes:
-    ingress:
-      dashboard:
-        enabled: false
-
 # -------------------------------
 # 🚪 Providers (Gateway API + Ingress for cert-manager)
 # -------------------------------
@@ -66,8 +59,10 @@ gateway:
 # -------------------------------
 # 🌐 Service: LoadBalancer
 # -------------------------------
+# chart v41+ 写法：service.spec.type
 service:
-  type: LoadBalancer
+  spec:
+    type: LoadBalancer
   # Optional: cloud annotations (uncomment as needed)
   # annotations:
   #   # AWS NLB
@@ -88,7 +83,7 @@ extraObjects:
     type: kubernetes.io/basic-auth
     stringData:
       username: admin
-      password: "P@ssw0rd"  # 🔐 Change in production!
+      password: "ChangeMe-dashboard"  # 部署前修改
 
   # 2. Traefik Middleware
   - apiVersion: traefik.io/v1alpha1
@@ -100,58 +95,42 @@ extraObjects:
       basicAuth:
         secret: dashboard-auth-secret
 
-  # 3. Dashboard Service (ClusterIP to port 9000)
-  - apiVersion: v1
-    kind: Service
+  # 3. Dashboard 证书（由 cert-manager 签发，secret 供下方 ingressRoute.dashboard 使用）
+  #    traefik.k8s.io 不是你拥有的公网域名时 Let's Encrypt 无法签发，
+  #    请换成自己的域名，或把 issuerRef 改成私有 CA（见 rancher/private-ca-issuer.yaml）。
+  - apiVersion: cert-manager.io/v1
+    kind: Certificate
     metadata:
       name: traefik-dashboard
       namespace: kube-system
     spec:
-      type: ClusterIP
-      selector:
-        app.kubernetes.io/name: traefik
-      ports:
-        - port: 9000
-          targetPort: 9000
-          name: dashboard
+      secretName: traefik-dashboard-tls
+      dnsNames:
+        - traefik.k8s.io
+      issuerRef:
+        name: letsencrypt-prod
+        kind: ClusterIssuer
 
-  # 4. Ingress for Dashboard + Auto TLS (cert-manager)
-  - apiVersion: networking.k8s.io/v1
-    kind: Ingress
-    metadata:
-      name: traefik-dashboard
-      namespace: kube-system
-      annotations:
-        # 🔑 cert-manager auto-issue
-        cert-manager.io/cluster-issuer: "letsencrypt-prod"
-        # Apply Traefik Middleware (BasicAuth)
-        traefik.ingress.kubernetes.io/router.middlewares: "kube-system-dashboard-auth@kubernetescrd"
-    spec:
-      ingressClassName: traefik  # ← Must match Traefik's class
-      tls:
-        - hosts:
-            - traefik.k8s.io    # ✅ Your domain
-          secretName: traefik-dashboard-tls  # auto-created by cert-manager
-      rules:
-        - host: traefik.k8s.io
-          http:
-            paths:
-              - path: /
-                pathType: Prefix
-                backend:
-                  service:
-                    name: traefik-dashboard
-                    port:
-                      number: 9000
+# Dashboard 使用 chart 自带的 IngressRoute（指向内部服务 api@internal），
+# 原先自建 Service + Ingress 指向 9000 端口的写法无法访问到 Dashboard。
+ingressRoute:
+  dashboard:
+    enabled: true
+    matchRule: Host(`traefik.k8s.io`)
+    entryPoints: ["websecure"]
+    middlewares:
+      - name: dashboard-auth
+    tls:
+      secretName: traefik-dashboard-tls
 
 # -------------------------------
 # 📊 Observability
 # -------------------------------
-logs:
-  general:
-    level: INFO
-  access:
-    enabled: true
+# chart v41+ 写法：log / accessLog
+log:
+  level: INFO
+accessLog:
+  enabled: true
 
 metrics:
   prometheus:

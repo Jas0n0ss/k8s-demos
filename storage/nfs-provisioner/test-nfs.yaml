@@ -9,7 +9,7 @@ spec:
   resources:
     requests:
       storage: 1Gi
-  storageClassName: nfs-client   # ⚠️ 根据你的实际 StorageClass 修改
+  storageClassName: nfs-client   # 根据你的实际 StorageClass 修改
 
 ---
 apiVersion: v1
@@ -20,7 +20,7 @@ metadata:
 spec:
   containers:
   - name: busybox
-    image: busybox
+    image: busybox:1.36
     command: ["sh", "-c", "while true; do echo $(date) >> /data/test.txt; sleep 5; done"]
     volumeMounts:
     - name: nfs-vol

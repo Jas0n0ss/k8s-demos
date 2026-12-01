@@ -4,33 +4,25 @@ namespace: harbor
 
 # 暴露服务配置 - 使用 Traefik Ingress
 expose:
-  type: ingress
+  # 用 clusterIP 暴露 Harbor 自带的 nginx（统一代理 portal/core/registry），
+  # 再由 Traefik IngressRoute 终结 TLS（见 ingressroute-core.yaml）。
+  # 原先的 type: ingress 依赖 Traefik 的 Ingress provider，而 network/traefik/values.yaml 只开启了 CRD。
+  type: clusterIP
   tls:
-    enabled: true
-    secretName: "harbor-tls"  # 与上面创建的 secret 名称一致
-  ingress:
-    hosts:
-      core: harbor.k8s.io
-    # Traefik 特定注解
-    annotations:
-      traefik.ingress.kubernetes.io/router.entrypoints: websecure
-      traefik.ingress.kubernetes.io/router.tls: "true"
-      traefik.ingress.kubernetes.io/router.tls.certresolver: default
-      ingress.kubernetes.io/ssl-redirect: "true"
-    className: traefik  # 指定 ingress class
+    enabled: false
+  clusterIP:
+    name: harbor
+    ports:
+      httpPort: 80
 
 # 外部访问 URL
 externalURL: https://harbor.k8s.io  
 
 # 管理员密码 (必须修改!)
-harborAdminPassword: "Huawei12#$"
+harborAdminPassword: "ChangeMe-harbor"  # 部署前修改；也可用 existingSecretAdminPassword 引用 Secret
 
 # 禁用非必要组件
-chartmuseum:
-  enabled: false
-notary:
-  enabled: false
-trivy:  # 关键：明确禁用 Trivy
+trivy:  # 关闭内置扫描以节省资源；运行时扫描见 security/trivy-operator
   enabled: false
 
 # 持久化存储配置 - NFS

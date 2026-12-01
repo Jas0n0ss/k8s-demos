@@ -37,7 +37,7 @@ snapshotsEnabled: false
 # 文件系统备份需要每个节点运行 node-agent
 deployNodeAgent: true
 nodeAgent:
-  # k3s 等发行版的 kubelet 目录不同时修改此值，例如 /var/lib/rancher/k3s/agent/kubelet/pods
+  # kubeadm、k3s、RKE2 默认都是此路径；MicroK8s 等自定义了 kubelet 目录的发行版需要修改
   podVolumePath: /var/lib/kubelet/pods
 
 credentials:

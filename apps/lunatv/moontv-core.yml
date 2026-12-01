@@ -58,7 +58,7 @@ spec:
       # ---- InitContainer: 自动初始化 NFS ----
       initContainers:
         - name: init-kvrocks
-          image: busybox
+          image: busybox:1.36
           command:
             - sh
             - -c
@@ -82,7 +82,7 @@ spec:
       # ---- 主容器 ----
       containers:
         - name: kvrocks
-          image: apache/kvrocks
+          image: apache/kvrocks:2.17.0
           ports:
             - containerPort: 6666
           args: ["-c", "/data/kvrocks.conf"]
@@ -135,10 +135,17 @@ spec:
           ports:
             - containerPort: 3000
           env:
+            # 账号密码从 Secret 读取，避免明文写进 Git（见文件末尾的 Secret）
             - name: USERNAME
-              value: "admin"
+              valueFrom:
+                secretKeyRef:
+                  name: moontv-auth
+                  key: username
             - name: PASSWORD
-              value: "Huawei12#$"
+              valueFrom:
+                secretKeyRef:
+                  name: moontv-auth
+                  key: password
             - name: NEXT_PUBLIC_STORAGE_TYPE
               value: "kvrocks"
             - name: KVROCKS_URL
@@ -159,7 +166,7 @@ spec:
   ports:
     - port: 3000
       targetPort: 3000
-  type: LoadBalancer
+  type: ClusterIP   # 经 Traefik IngressRoute 访问，不需要单独占用 LoadBalancer IP
 
 ---
 # ============================================================
@@ -179,3 +186,16 @@ spec:
       services:
         - name: moontv-core
           port: 3000
+---
+# ============================================================
+# 登录凭据（部署前修改）
+# ============================================================
+apiVersion: v1
+kind: Secret
+metadata:
+  name: moontv-auth
+  namespace: apps
+type: Opaque
+stringData:
+  username: admin
+  password: ChangeMe-lunatv

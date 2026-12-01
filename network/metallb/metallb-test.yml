@@ -7,37 +7,40 @@ metadata:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: nginx-deployment
+  name: whoami
   namespace: lab
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: nginx
+      app: whoami
   template:
     metadata:
       labels:
-        app: nginx
+        app: whoami
     spec:
       containers:
-        - name: nginx
-          image: traefik/whoami:latest
+        - name: whoami
+          image: traefik/whoami:v1.11.0
           ports:
             - containerPort: 80
-
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 32Mi}
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: nginx-lb
+  name: whoami-lb
   namespace: lab
+  annotations:
+    # 可选：从地址池里固定一个 IP（spec.loadBalancerIP 已弃用，改用注解）
+    metallb.io/loadBalancerIPs: 192.168.2.220
 spec:
   type: LoadBalancer  # LoadBalancer 类型让 MetalLB 分配外部 IP
   selector:
-    app: nginx
+    app: whoami
   ports:
     - protocol: TCP
-      port: 80                   # Service 端口
-      targetPort: 80             # Pod 端口
-  loadBalancerIP:                # 测试用静态 IP，可替换为你的 MetalLB IP 池中的任意地址
-
+      port: 80          # Service 端口
+      targetPort: 80    # Pod 端口
