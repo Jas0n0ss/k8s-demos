@@ -20,7 +20,7 @@ helm install harbor harbor/harbor \
   -f values.yml
 
 kubectl apply -f middleware-upload.yaml 
-kubectl apply -f ngressroute-core.yaml
+kubectl apply -f ingressroute-core.yaml
 
 kubectl get pod,svc -n harbor 
 ```

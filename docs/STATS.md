@@ -1,0 +1,142 @@
+# 📊 仓库统计报告
+
+> 本文件由 [`scripts/gen-stats.py`](../scripts/gen-stats.py) 自动生成，请勿手改。
+> 每次推送到 `main` 时由 GitHub Actions 刷新。
+
+## 总览
+
+| 指标 | 原创实践 | 上游示例 |
+| --- | ---: | ---: |
+| 组件数 | 9 | 2 |
+| 文件数 | 48 | 1255 |
+| YAML 清单 | 29 | 182 |
+| K8s 资源对象 | 85 | 274 |
+| 资源类型（Kind） | 25 | 11 |
+| 引用的 Helm 仓库 | 7 | 0 |
+
+| 分类 | 组件 | 文件 | YAML | 资源对象 |
+| --- | ---: | ---: | ---: | ---: |
+| 🌐 网络 Network | 3 | 16 | 10 | 54 |
+| 💾 存储 Storage | 2 | 7 | 4 | 13 |
+| 🧭 集群管理 Platform | 1 | 10 | 6 | 4 |
+| 📦 镜像仓库 Registry | 1 | 6 | 3 | 2 |
+| 📈 可观测性 Observability | 1 | 5 | 3 | 2 |
+| 🎬 自托管应用 Self-hosted | 1 | 4 | 3 | 10 |
+| 🧪 示例应用 Samples（上游收录） | 2 | 1255 | 182 | 274 |
+
+> 由 `scripts/gen-stats.py` 自动生成，详见 [STATS.md](STATS.md)。
+
+## 组件明细
+
+| 分类 | 组件 | 路径 | 来源 | 文件 | YAML | 脚本 | 文档 | 主要资源 |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| 🌐 网络 Network | **MetalLB** | [`network/metallb`](../network/metallb) | 原创 | 4 | 3 | 0 | 1 | CustomResourceDefinition×8, Namespace×2, ServiceAccount×2, Role×2 |
+| 🌐 网络 Network | **Traefik** | [`network/traefik`](../network/traefik) | 原创 | 11 | 7 | 1 | 1 | Deployment×7, Service×7, ConfigMap×3, Ingress×2 |
+| 🌐 网络 Network | **ingress-nginx** | [`network/ingress-nginx`](../network/ingress-nginx) | 原创 | 1 | 0 | 0 | 1 | — |
+| 💾 存储 Storage | **local-path-provisioner** | [`storage/local-path-storage`](../storage/local-path-storage) | 原创 | 4 | 3 | 0 | 1 | Namespace×1, ServiceAccount×1, Role×1, ClusterRole×1 |
+| 💾 存储 Storage | **NFS subdir provisioner** | [`storage/nfs-provisioner`](../storage/nfs-provisioner) | 原创 | 3 | 1 | 1 | 1 | PersistentVolumeClaim×1, Pod×1 |
+| 🧭 集群管理 Platform | **Rancher** | [`rancher`](../rancher) | 原创 | 10 | 6 | 0 | 2 | IngressRoute×2, StorageClass×1, ClusterIssuer×1 |
+| 📦 镜像仓库 Registry | **Harbor** | [`apps/harbor`](../apps/harbor) | 原创 | 6 | 3 | 0 | 1 | IngressRoute×1, Middleware×1 |
+| 📈 可观测性 Observability | **kube-prometheus-stack** | [`apps/prometheus`](../apps/prometheus) | 原创 | 5 | 3 | 0 | 2 | PrometheusRule×1, IngressRoute×1 |
+| 🎬 自托管应用 Self-hosted | **LunaTV** | [`apps/lunatv`](../apps/lunatv) | 原创 | 4 | 3 | 0 | 1 | IngressRoute×2, PersistentVolume×2, PersistentVolumeClaim×2, Deployment×2 |
+| 🧪 示例应用 Samples（上游收录） | **kubernetes-sample-apps** | [`apps/kubernetes-sample-apps`](../apps/kubernetes-sample-apps) | 上游 | 253 | 40 | 25 | 14 | Service×13, Deployment×13, Kustomization×9, Namespace×4 |
+| 🧪 示例应用 Samples（上游收录） | **alibabacloud-microservice-demo** | [`apps/alibabacloud-microservice-demo`](../apps/alibabacloud-microservice-demo) | 上游 | 1002 | 142 | 57 | 11 | Deployment×141, Service×74, Ingress×11, CronHorizontalPodAutoscaler×4 |
+
+## 原创实践：资源类型分布
+
+| Kind | 数量 |
+| --- | ---: |
+| `Deployment` | 12 |
+| `Service` | 11 |
+| `CustomResourceDefinition` | 8 |
+| `IngressRoute` | 7 |
+| `ConfigMap` | 5 |
+| `PersistentVolumeClaim` | 5 |
+| `Namespace` | 3 |
+| `ServiceAccount` | 3 |
+| `Role` | 3 |
+| `ClusterRole` | 3 |
+| `RoleBinding` | 3 |
+| `ClusterRoleBinding` | 3 |
+| `PersistentVolume` | 3 |
+| `Ingress` | 2 |
+| `ClusterIssuer` | 2 |
+| `StorageClass` | 2 |
+| `Pod` | 2 |
+| `Secret` | 1 |
+| `DaemonSet` | 1 |
+| `ValidatingWebhookConfiguration` | 1 |
+| `IPAddressPool` | 1 |
+| `L2Advertisement` | 1 |
+| `TraefikService` | 1 |
+| `Middleware` | 1 |
+| `PrometheusRule` | 1 |
+
+## 原创实践：引用的 Helm 仓库
+
+| 仓库名 | 地址 |
+| --- | --- |
+| `harbor` | https://helm.goharbor.io |
+| `jetstack` | https://charts.jetstack.io |
+| `nfs-subdir-external-provisioner` | https://kubernetes-sigs.github.io/nfs-subdir-external-provisioner/ |
+| `prometheus-community` | https://prometheus-community.github.io/helm-charts |
+| `rancher-latest` | https://releases.rancher.com/server-charts/latest |
+| `rancher-stable` | https://releases.rancher.com/server-charts/stable |
+| `traefik` | https://traefik.github.io/charts |
+
+## 原创实践：引用的容器镜像
+
+- `apache/kvrocks`
+- `busybox`
+- `containous/whoami`
+- `ghcr.io/moontechlab/lunatv:latest`
+- `nginx:alpine`
+- `nginx:stable-alpine`
+- `quay.io/metallb/controller:v0.15.2`
+- `quay.io/metallb/speaker:v0.15.2`
+- `rancher/local-path-provisioner:v0.0.32`
+- `traefik/whoami:latest`
+
+## 上游示例：资源类型 Top 15
+
+| Kind | 数量 |
+| --- | ---: |
+| `Deployment` | 154 |
+| `Service` | 87 |
+| `Ingress` | 11 |
+| `Kustomization` | 9 |
+| `Namespace` | 4 |
+| `CronHorizontalPodAutoscaler` | 4 |
+| `ConfigMap` | 1 |
+| `MseIngressConfig` | 1 |
+| `IngressClass` | 1 |
+| `AppDeployment` | 1 |
+| `AppPackage` | 1 |
+
+## 全仓库文件类型 Top 15
+
+| 扩展名 | 数量 |
+| --- | ---: |
+| `.java` | 346 |
+| `.yaml` | 193 |
+| `(none)` | 140 |
+| `.xml` | 109 |
+| `.go` | 79 |
+| `.properties` | 75 |
+| `.sh` | 70 |
+| `.md` | 36 |
+| `.html` | 35 |
+| `.svg` | 20 |
+| `.jpg` | 20 |
+| `.png` | 19 |
+| `.yml` | 18 |
+| `.mod` | 17 |
+| `.sum` | 15 |
+
+## ⚠️ 仓库中的私钥文件
+
+以下文件看起来是私钥。演示用自签证书可以保留，但**不要在任何真实环境复用**；生产环境请改用 cert-manager 或 Secret 管理工具生成。
+
+- `apps/harbor/harbor.key`
+- `network/traefik/tls.key`
+- `rancher/rootCA.key`
