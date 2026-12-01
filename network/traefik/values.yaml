@@ -65,17 +65,19 @@ gateway:
 # -------------------------------
 # 🌐 Service: LoadBalancer
 # -------------------------------
+# chart v41+ 把 service.type 移到了 service.spec.type
 service:
-  type: LoadBalancer
+  spec:
+    type: LoadBalancer
   # 可选：添加云服务商特定的注解
   # annotations:
   #   service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
 
-logs:
-  general:
-    level: INFO
-  access:
-    enabled: true
+# chart v41+ 把 logs.general / logs.access 拆成了 log / accessLog
+log:
+  level: INFO
+accessLog:
+  enabled: true
 
 metrics:
   prometheus:

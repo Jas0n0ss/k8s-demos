@@ -1,4 +1,4 @@
-# 🎬 LunaTV
+# LunaTV
 
 在集群中部署 LunaTV（镜像 `ghcr.io/moontechlab/lunatv`），使用 Apache Kvrocks 作为存储，数据通过 NFS 持久化，经 Traefik 暴露为 `tv.k8s.io`。
 

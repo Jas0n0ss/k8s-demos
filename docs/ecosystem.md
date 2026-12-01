@@ -1,4 +1,4 @@
-# 🎡 Kubernetes 好玩周边大全
+# Kubernetes 好玩周边大全
 
 把集群搭起来只是开始。这里收集了让 K8s 更好用、更好学、更好玩的工具、游戏、学习资源和周边文化，按类别整理。
 
@@ -85,7 +85,7 @@ kubectl krew install tree neat view-secret who-can resource-capacity images
 | [Kubernetes Goat](https://github.com/madhuakula/kubernetes-goat) | 故意留洞的“靶场”集群，练习容器逃逸、RBAC 提权等攻防 |
 | [Chaos Mesh](https://chaos-mesh.org) | 正经的混沌工程平台，注入网络延迟、Pod 故障、时间偏移 |
 
-> ⚠️ KubeDoom / KubeInvaders / Kubernetes Goat 都会真实破坏资源或开放漏洞，只在专门的实验集群里玩。
+> 注意：KubeDoom / KubeInvaders / Kubernetes Goat 都会真实破坏资源或开放漏洞，只在专门的实验集群里玩。
 
 ## 6. 体检与安全扫描
 

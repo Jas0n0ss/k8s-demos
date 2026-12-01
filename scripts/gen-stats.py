@@ -21,28 +21,41 @@ ROOT = Path(__file__).resolve().parent.parent
 # 分类配置：(分类 emoji+名称, [(组件名, 路径, 一句话说明, 来源)])
 # 来源: "self" = 本仓库原创实践；"vendor" = 收录的上游示例
 CATEGORIES = [
-    ("🌐 网络 Network", [
+    ("网络 Network", [
         ("MetalLB", "network/metallb", "裸金属 LoadBalancer（L2 模式）", "self"),
         ("Traefik", "network/traefik", "Ingress / IngressRoute、TLS、灰度权重路由", "self"),
-        ("ingress-nginx", "network/ingress-nginx", "经典 NGINX Ingress Controller", "self"),
+        ("Gateway API", "network/gateway-api", "Traefik 实现的 HTTPRoute 示例", "self"),
+        ("ingress-nginx", "network/ingress-nginx", "已退役，存量清单与迁移指南", "self"),
     ]),
-    ("💾 存储 Storage", [
+    ("存储 Storage", [
         ("local-path-provisioner", "storage/local-path-storage", "节点本地盘动态供给", "self"),
         ("NFS subdir provisioner", "storage/nfs-provisioner", "NFS 动态 StorageClass（RWX）", "self"),
+        ("Longhorn", "storage/longhorn", "分布式块存储，多副本与快照", "self"),
     ]),
-    ("🧭 集群管理 Platform", [
+    ("备份 Backup", [
+        ("Velero + SeaweedFS", "backup/velero", "资源与 PV 数据备份到 S3", "self"),
+    ]),
+    ("GitOps", [
+        ("Argo CD", "gitops/argocd", "App of Apps，以本仓库为事实来源", "self"),
+    ]),
+    ("集群管理 Platform", [
         ("Rancher", "rancher", "多集群管理 + cert-manager 私有 CA", "self"),
     ]),
-    ("📦 镜像仓库 Registry", [
+    ("镜像仓库 Registry", [
         ("Harbor", "apps/harbor", "私有镜像仓库 + Traefik 大文件上传中间件", "self"),
     ]),
-    ("📈 可观测性 Observability", [
+    ("可观测性 Observability", [
         ("kube-prometheus-stack", "apps/prometheus", "Prometheus + Grafana + Alertmanager", "self"),
+        ("Loki + Alloy", "observability/loki", "日志与集群事件采集", "self"),
     ]),
-    ("🎬 自托管应用 Self-hosted", [
+    ("安全 Security", [
+        ("Kyverno", "security/kyverno", "准入策略即代码", "self"),
+        ("Trivy Operator", "security/trivy-operator", "持续漏洞与配置扫描", "self"),
+    ]),
+    ("自托管应用 Self-hosted", [
         ("LunaTV", "apps/lunatv", "影视聚合应用 + Kvrocks + NFS 持久化", "self"),
     ]),
-    ("🧪 示例应用 Samples（上游收录）", [
+    ("示例应用 Samples（上游收录）", [
         ("kubernetes-sample-apps", "apps/kubernetes-sample-apps",
          "DigitalOcean 示例：bookinfo / emojivoto / podinfo / 2048 / online boutique", "vendor"),
         ("alibabacloud-microservice-demo", "apps/alibabacloud-microservice-demo",
@@ -160,7 +173,7 @@ def render_summary(rows, cat_rows, self_t, vendor_t) -> str:
 
 
 def render_full(rows, cat_rows, self_t, vendor_t) -> str:
-    out = ["# 📊 仓库统计报告", "",
+    out = ["# 仓库统计报告", "",
            "> 本文件由 [`scripts/gen-stats.py`](../scripts/gen-stats.py) 自动生成，请勿手改。",
            "> 每次推送到 `main` 时由 GitHub Actions 刷新。", "",
            "## 总览", "", render_summary(rows, cat_rows, self_t, vendor_t).replace("docs/STATS.md", "STATS.md"), "",
@@ -196,7 +209,7 @@ def render_full(rows, cat_rows, self_t, vendor_t) -> str:
 
     secrets = self_t["secrets"] + vendor_t["secrets"]
     if secrets:
-        out += ["", "## ⚠️ 仓库中的私钥文件", "",
+        out += ["", "## 注意：仓库中的私钥文件", "",
                 "以下文件看起来是私钥。演示用自签证书可以保留，但**不要在任何真实环境复用**；"
                 "生产环境请改用 cert-manager 或 Secret 管理工具生成。", ""]
         out += [f"- `{p}`" for p in sorted(secrets)]

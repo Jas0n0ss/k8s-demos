@@ -1,0 +1,23 @@
+# 从本仓库部署 podinfo 示例（kustomize，含远程 base）
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podinfo
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Jas0n0ss/k8s-demos.git
+    targetRevision: main
+    path: apps/kubernetes-sample-apps/podinfo-example/kustomize
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: podinfo
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
