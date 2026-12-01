@@ -3,7 +3,7 @@
 
 输出：
   - docs/STATS.md            完整统计报告
-  - README.md 中 <!-- STATS:START --> ... <!-- STATS:END --> 之间的摘要
+  - README.md 中 <!-- STATS:START --> ... <!-- STATS:END --> 之间的摘要（可选，没有标记则跳过）
 
 只依赖标准库，CI 与本地都可直接运行：
     python3 scripts/gen-stats.py          # 写文件
@@ -21,6 +21,17 @@ ROOT = Path(__file__).resolve().parent.parent
 # 分类配置：(分类 emoji+名称, [(组件名, 路径, 一句话说明, 来源)])
 # 来源: "self" = 本仓库原创实践；"vendor" = 收录的上游示例
 CATEGORIES = [
+    ("集群部署 Install", [
+        ("kubeadm", "install/kubeadm", "官方工具手动搭建 HA 集群", "self"),
+        ("Kubespray", "install/kubespray", "Ansible 批量部署", "self"),
+        ("RKE2", "install/rke2", "加固发行版", "self"),
+        ("k3s", "install/k3s", "轻量发行版", "self"),
+        ("Talos", "install/talos", "不可变 Kubernetes OS", "self"),
+        ("Cluster API", "install/cluster-api", "声明式集群生命周期", "self"),
+    ]),
+    ("运维 Ops", [
+        ("etcd 备份", "ops/etcd-backup", "定时快照与恢复演练", "self"),
+    ]),
     ("网络 Network", [
         ("MetalLB", "network/metallb", "裸金属 LoadBalancer（L2 模式）", "self"),
         ("Traefik", "network/traefik", "Ingress / IngressRoute、TLS、灰度权重路由", "self"),
@@ -229,9 +240,6 @@ def main() -> int:
     new_readme = re.sub(r"<!-- STATS:START -->.*?<!-- STATS:END -->",
                         lambda m: f"<!-- STATS:START -->\n{summary}\n<!-- STATS:END -->",
                         readme, flags=re.S)
-    if new_readme == readme and "<!-- STATS:START -->" not in readme:
-        print("README.md 缺少 <!-- STATS:START --> / <!-- STATS:END --> 标记", file=sys.stderr)
-        return 1
 
     old_full = stats_path.read_text(encoding="utf-8") if stats_path.exists() else ""
     changed = old_full != full or new_readme != readme

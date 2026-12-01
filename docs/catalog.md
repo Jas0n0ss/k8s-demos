@@ -28,6 +28,7 @@ flowchart LR
 
 | 步骤 | 组件 | 目录 | 关键产出 |
 | :-: | --- | --- | --- |
+| -1 | 建集群 | [install](../install/README.md) | kubeadm / Kubespray / RKE2 / k3s / Talos 任选 |
 | 0 | CNI 网络插件 | [network/README.md](../network/README.md) | Pod 互通 |
 | 1 | MetalLB | [network/metallb](../network/metallb) | `Service type=LoadBalancer` 拿到外部 IP |
 | 2 | Traefik | [network/traefik](../network/traefik) | 80/443 入口、IngressRoute、Dashboard |
@@ -45,6 +46,23 @@ flowchart LR
 ---
 
 ## 二、分类目录
+
+### 集群部署 Install
+
+| 工具 | 本仓库内容 |
+| --- | --- |
+| kubeadm | 节点准备脚本、v1beta4 配置、kube-vip HA、升级步骤、目录结构讲解 |
+| Kubespray | inventory 与变量覆盖、容器方式运行、扩缩容与升级 |
+| RKE2 | server/agent 配置、HA 注册地址、etcd 快照与恢复 |
+| k3s | embedded etcd HA、关闭自带 Traefik/ServiceLB |
+| Talos | 配置生成、Layer2 VIP、Cilium 安装、日常 talosctl 操作 |
+| Cluster API | kind + CAPD 本地实验、声明式扩容 |
+
+### 运维 Ops
+
+| 组件 | 本仓库内容 |
+| --- | --- |
+| etcd 备份 | kubeadm 集群定时快照 CronJob、手动快照、恢复演练、健康检查 |
 
 ### 网络 Network
 
@@ -155,6 +173,8 @@ echo "192.168.2.210 traefik.k8s.io gw.k8s.io argocd.k8s.io rancher.k8s.io harbor
 
 下一步：
 
+- [x] 生产级集群部署：kubeadm、Kubespray、RKE2、k3s、Talos、Cluster API
+- [x] etcd 备份与恢复
 - [ ] cert-manager 独立目录，Gateway API 上自动签发 HTTPS 证书
 - [ ] Sealed Secrets / External Secrets，替换仓库里的明文演示密钥
 - [ ] 把现有组件逐个迁入 Argo CD 管理
