@@ -1,3 +1,8 @@
 .DS_Store
 __pycache__/
 *.pyc
+node_modules/
+site/content/
+site/.vitepress/dist/
+site/.vitepress/cache/
+site/.vitepress/generated/
